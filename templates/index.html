@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Check IP</title>
+</head>
+<body>
+    <h1>Your Public IPv4: {{ ip }}</h1>
+    <h2>Local IP (WebRTC):</h2>
+    <p id="local-ip">Detecting...</p>
+
+    <h2>Device Coordinates:</h2>
+    <p id="coords">Click button to get coordinates</p>
+    <button onclick="getLocation()">Get Coordinates</button>
+
+    <script>
+        function getLocalIP() {
+            return new Promise((resolve, reject) => {
+                const pc = new RTCPeerConnection({iceServers: []});
+                pc.createDataChannel('');
+                pc.onicecandidate = (ice) => {
+                    if (!ice.candidate) return;
+                    const parts = ice.candidate.candidate.split(' ');
+                    const ip = parts[4];
+                    if (ip && ip !== '0.0.0.0') {
+                        resolve(ip);
+                        pc.close();
+                    }
+                };
+                pc.createOffer().then(offer => pc.setLocalDescription(offer));
+                setTimeout(() => reject('Timeout'), 5000);
+            });
+        }
+
+        getLocalIP().then(ip => {
+            document.getElementById('local-ip').textContent = ip;
+        }).catch(err => {
+            document.getElementById('local-ip').textContent = 'Unable to detect';
+        });
+
+        function getLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(showPosition, showError, {enableHighAccuracy: true});
+            } else {
+                document.getElementById('coords').textContent = 'Geolocation not supported';
+            }
+        }
+
+        function showPosition(position) {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            const coordsText = `Latitude: ${lat}, Longitude: ${lng}`;
+            const mapLink = `<a href="https://www.google.com/maps/@${lat},${lng},15z" target="_blank">View on Google Maps</a>`;
+            document.getElementById('coords').innerHTML = coordsText + '<br>' + mapLink;
+        }
+
+        function showError(error) {
+            let msg = '';
+            switch(error.code) {
+                case error.PERMISSION_DENIED:
+                    msg = 'User denied the request for Geolocation.';
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    msg = 'Location information is unavailable.';
+                    break;
+                case error.TIMEOUT:
+                    msg = 'The request to get user location timed out.';
+                    break;
+                case error.UNKNOWN_ERROR:
+                    msg = 'An unknown error occurred.';
+                    break;
+            }
+            document.getElementById('coords').textContent = msg;
+        }
+    </script>
+</body>
+</html>

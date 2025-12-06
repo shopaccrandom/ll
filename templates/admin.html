@@ -1,0 +1,6 @@
+<table>
+    <tr><th>IP</th><th>Network (/8)</th></tr>
+    {% for item in ip_data %}
+    <tr><td>{{ item.ip }}</td><td>{{ item.network }}</td></tr>
+    {% endfor %}
+</table>
